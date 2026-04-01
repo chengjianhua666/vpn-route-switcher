@@ -1,0 +1,8 @@
+{
+  "profiles": [],
+  "globalSettings": {
+    "autoApplyOnConnect": true,
+    "removeRoutesOnDisconnect": true,
+    "logLevel": "info"
+  }
+}
