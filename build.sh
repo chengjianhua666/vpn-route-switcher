@@ -47,8 +47,23 @@ cat > "$APP_BUNDLE/PkgInfo" << EOF
 APPL????
 EOF
 
+echo "Removing quarantine attribute..."
+xattr -cr "$BUILD_DIR/$APP_NAME.app" 2>/dev/null || true
+
+echo "Ad-hoc code signing..."
+codesign --force --deep --sign - "$BUILD_DIR/$APP_NAME.app" 2>/dev/null || true
+
 echo ""
 echo "Build complete!"
 echo "App location: $APP_BUNDLE/../.."
 echo ""
 echo "To run: open $BUILD_DIR/$APP_NAME.app"
+echo ""
+echo "If macOS reports 'app is damaged', run:"
+echo "  xattr -cr $BUILD_DIR/$APP_NAME.app"
+echo ""
+echo "If macOS reports 'app is damaged', run:"
+echo "  xattr -cr $BUILD_DIR/$APP_NAME.app"
+echo ""
+echo "If macOS reports 'app is damaged', run:"
+echo "  xattr -cr $BUILD_DIR/$APP_NAME.app"
