@@ -12,11 +12,23 @@ class RouteManager {
     
     func addRoute(network: String, gateway: String, interface: String? = nil) throws {
         guard RouteEntry.validateCIDR(network) else {
-            throw NSError(domain: "RouteManager", code: 1, userInfo: [NSLocalizedDescriptionKey: "Invalid CIDR notation: \(network)"])
+            throw NSError(domain: "RouteManager", code: 1, userInfo: [NSLocalizedDescriptionKey: "无效的路由网段: \(network)"])
         }
         
         guard !gateway.isEmpty else {
-            throw NSError(domain: "RouteManager", code: 2, userInfo: [NSLocalizedDescriptionKey: "Gateway cannot be empty"])
+            throw NSError(domain: "RouteManager", code: 2, userInfo: [NSLocalizedDescriptionKey: "网关不能为空"])
+        }
+        
+        let ipPattern = #"^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$"#
+        guard gateway.range(of: ipPattern, options: .regularExpression) != nil else {
+            throw NSError(domain: "RouteManager", code: 3, userInfo: [NSLocalizedDescriptionKey: "无效的网关地址: \(gateway)"])
+        }
+        
+        if let interface = interface {
+            let ifPattern = #"^[a-zA-Z0-9]+$"#
+            guard interface.range(of: ifPattern, options: .regularExpression) != nil else {
+                throw NSError(domain: "RouteManager", code: 4, userInfo: [NSLocalizedDescriptionKey: "无效的接口名: \(interface)"])
+            }
         }
         
         var args: [String]

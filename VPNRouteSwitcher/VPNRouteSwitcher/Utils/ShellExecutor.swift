@@ -1,5 +1,4 @@
 import Foundation
-import Security
 
 class ShellExecutor {
     
@@ -11,18 +10,18 @@ class ShellExecutor {
         var errorDescription: String? {
             switch self {
             case .commandFailed(let code, let output):
-                return "Command failed with exit code \(code): \(output)"
+                return "命令执行失败 (退出码 \(code)): \(output)"
             case .unsafeCommand(let cmd):
-                return "Unsafe command blocked: \(cmd)"
+                return "不安全的命令已被阻止: \(cmd)"
             case .authorizationFailed:
-                return "Failed to obtain administrator privileges"
+                return "无法获取管理员权限"
             }
         }
     }
     
     static let shared = ShellExecutor()
     
-    private let allowedCommands: Set<String> = ["route", "netstat", "scutil", "networksetup", "ifconfig", "ping"]
+    private let allowedCommands: Set<String> = ["netstat", "networksetup", "ifconfig", "ping", "scutil"]
     
     private var authorizationRef: AuthorizationRef?
     
@@ -39,13 +38,17 @@ class ShellExecutor {
         }
     }
     
-    private func sanitizeArgument(_ arg: String) -> String {
-        let dangerous = [";", "|", "&", "$", "`", "(", ")", "{", "}", "<", ">", "\n", "\r"]
-        var sanitized = arg
-        for char in dangerous {
-            sanitized = sanitized.replacingOccurrences(of: char, with: "")
+    private func validateArgument(_ arg: String) throws {
+        guard !arg.isEmpty else {
+            throw ShellError.unsafeCommand("参数不能为空")
         }
-        return sanitized.trimmingCharacters(in: .whitespacesAndNewlines)
+        
+        let dangerous = [";", "|", "&", "$", "`", "(", ")", "{", "}", "<", ">", "\n", "\r", "'", "\"", "\\"]
+        for char in dangerous {
+            if arg.contains(char) {
+                throw ShellError.unsafeCommand("参数包含危险字符: \(arg)")
+            }
+        }
     }
     
     func isCommandAllowed(_ command: String) -> Bool {
@@ -77,25 +80,16 @@ class ShellExecutor {
             throw ShellError.unsafeCommand(command)
         }
         
-        let sanitizedArgs = arguments.map(sanitizeArgument)
+        for arg in arguments {
+            try validateArgument(arg)
+        }
         
         let process = Process()
         let pipe = Pipe()
         let errorPipe = Pipe()
         
-        if withPrivileges {
-            try ensureAuthorization()
-            
-            let scriptArgs = ([command] + sanitizedArgs).map { arg in
-                arg.replacingOccurrences(of: "\"", with: "\\\"")
-            }.joined(separator: " ")
-            
-            process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
-            process.arguments = ["-e", "do shell script \"\(scriptArgs)\" with administrator privileges"]
-        } else {
-            process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
-            process.arguments = [command] + sanitizedArgs
-        }
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+        process.arguments = [command] + arguments
         
         process.standardOutput = pipe
         process.standardError = errorPipe
