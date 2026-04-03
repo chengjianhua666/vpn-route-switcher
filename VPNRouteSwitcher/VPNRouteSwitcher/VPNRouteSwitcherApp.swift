@@ -521,7 +521,7 @@ struct VPNServicesTab: View {
 }
 
 struct LogEntry: Identifiable {
-    let id = UUID()
+    let id: String
     let time: String
     let level: String
     let levelText: String
@@ -529,26 +529,27 @@ struct LogEntry: Identifiable {
     let message: String
     let levelColor: Color
     
+    private static let isoFormatter: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f
+    }()
+    
+    private static let displayFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "MM-dd HH:mm:ss"
+        return f
+    }()
+    
     init(from line: String) {
         let parts = line.split(separator: " ", maxSplits: 4)
         
         if parts.count >= 5 {
             let rawTimestamp = String(parts[0]).replacingOccurrences(of: "[", with: "").replacingOccurrences(of: "]", with: "")
-            let formatter = ISO8601DateFormatter()
-            formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-            if let date = formatter.date(from: rawTimestamp) {
-                let displayFormatter = DateFormatter()
-                displayFormatter.dateFormat = "MM-dd HH:mm:ss"
-                time = displayFormatter.string(from: date)
+            if let date = Self.isoFormatter.date(from: rawTimestamp) {
+                time = Self.displayFormatter.string(from: date)
             } else {
-                formatter.formatOptions = [.withInternetDateTime]
-                if let date = formatter.date(from: rawTimestamp) {
-                    let displayFormatter = DateFormatter()
-                    displayFormatter.dateFormat = "MM-dd HH:mm:ss"
-                    time = displayFormatter.string(from: date)
-                } else {
-                    time = rawTimestamp
-                }
+                time = rawTimestamp
             }
             
             level = String(parts[1]).replacingOccurrences(of: "[", with: "").replacingOccurrences(of: "]", with: "")
@@ -565,6 +566,8 @@ struct LogEntry: Identifiable {
             source = ""
             message = line
         }
+        
+        id = "\(time)-\(level)-\(source)-\(message)"
         
         switch level {
         case "ERROR":

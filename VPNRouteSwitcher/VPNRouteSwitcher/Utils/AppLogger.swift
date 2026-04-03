@@ -1,34 +1,39 @@
 import Foundation
-import os.log
 
 enum LogLevel: String {
-    case debug = "DEBUG"
-    case info = "INFO"
-    case warning = "WARNING"
-    case error = "ERROR"
+    case info
+    case warning
+    case error
+    case debug
 }
 
 class AppLogger {
     
     static let shared = AppLogger()
     
-    private let subsystem = "com.vpnrouteswitcher"
+    private static let dateFormatter: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f
+    }()
+    
+    let logDirectory: URL
     private let logFileURL: URL
+    private let logQueue = DispatchQueue(label: "com.vpnrouteswitcher.logger", qos: .utility)
     
     private init() {
-        logFileURL = AppPaths.shared.logDirectory.appendingPathComponent("app.log")
+        logDirectory = AppPaths.shared.logDirectory
+        logFileURL = logDirectory.appendingPathComponent("app.log")
     }
     
     func log(_ message: String, level: LogLevel = .info, file: String = #file, function: String = #function, line: Int = #line) {
         let fileName = (file as NSString).lastPathComponent
-        let timestamp = ISO8601DateFormatter().string(from: Date())
-        let logEntry = "[\(timestamp)] [\(level.rawValue)] [\(fileName):\(line)] \(function) - \(message)\n"
+        let timestamp = Self.dateFormatter.string(from: Date())
+        let entry = "[\(timestamp)] [\(level.rawValue.uppercased())] [\(fileName):\(line)] \(function) - \(message)\n"
         
-        if level == .error || level == .warning {
-            os_log("%{public}s", log: OSLog(subsystem: subsystem, category: level.rawValue), type: level == .error ? .error : .default, message)
+        logQueue.async { [weak self] in
+            self?.appendToFile(entry)
         }
-        
-        appendToFile(logEntry)
     }
     
     private func appendToFile(_ entry: String) {
@@ -37,7 +42,7 @@ class AppLogger {
         if let handle = try? FileHandle(forWritingTo: logFileURL) {
             handle.seekToEndOfFile()
             handle.write(data)
-            handle.closeFile()
+            try? handle.close()
         } else {
             try? data.write(to: logFileURL)
         }

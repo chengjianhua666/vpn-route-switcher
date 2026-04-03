@@ -14,7 +14,7 @@ class ShellExecutor {
             case .unsafeCommand(let cmd):
                 return "不安全的命令已被阻止: \(cmd)"
             case .authorizationFailed:
-                return "无法获取管理员权限"
+                return "未授权，请先进行授权操作"
             }
         }
     }
@@ -23,20 +23,7 @@ class ShellExecutor {
     
     private let allowedCommands: Set<String> = ["netstat", "networksetup", "ifconfig", "ping", "scutil"]
     
-    private var authorizationRef: AuthorizationRef?
-    
-    private init() {
-        let status = AuthorizationCreate(nil, nil, [], &authorizationRef)
-        if status != errAuthorizationSuccess {
-            authorizationRef = nil
-        }
-    }
-    
-    deinit {
-        if let ref = authorizationRef {
-            AuthorizationFree(ref, [])
-        }
-    }
+    private init() {}
     
     private func validateArgument(_ arg: String) throws {
         guard !arg.isEmpty else {
@@ -55,27 +42,8 @@ class ShellExecutor {
         allowedCommands.contains(command)
     }
     
-    private func ensureAuthorization() throws {
-        guard let ref = authorizationRef else {
-            throw ShellError.authorizationFailed
-        }
-        
-        var item = kAuthorizationRightExecute.withCString { name in
-            AuthorizationItem(name: name, valueLength: 0, value: nil, flags: 0)
-        }
-        var rights = withUnsafeMutablePointer(to: &item) { ptr in
-            AuthorizationRights(count: 1, items: ptr)
-        }
-        let flags: AuthorizationFlags = [.interactionAllowed, .extendRights, .preAuthorize]
-        
-        let status = AuthorizationCopyRights(ref, &rights, nil, flags, nil)
-        if status != errAuthorizationSuccess {
-            throw ShellError.authorizationFailed
-        }
-    }
-    
     @discardableResult
-    func run(_ command: String, arguments: [String] = [], withPrivileges: Bool = false) throws -> String {
+    func run(_ command: String, arguments: [String] = []) throws -> String {
         guard isCommandAllowed(command) else {
             throw ShellError.unsafeCommand(command)
         }

@@ -93,7 +93,10 @@ class RouteAutoManager: ObservableObject {
     }
     
     private func tryApplyRoutesForProfile(_ profile: VPNProfile) {
-        guard !profile.routes.isEmpty else { return }
+        guard !profile.routes.isEmpty else {
+            lastError = nil
+            return
+        }
         
         let connections = VPNManager.shared.getAllVPNConnections()
         guard !connections.isEmpty else {
@@ -109,8 +112,11 @@ class RouteAutoManager: ObservableObject {
         }
         
         guard let conn = targetConn else {
+            lastError = "未找到指定的 VPN 连接: \(profile.vpnServiceName)"
             return
         }
+        
+        removeRoutesForProfile(profile)
         
         var appliedRoutes: [RouteEntry] = []
         for route in profile.routes where route.isValidCIDR {

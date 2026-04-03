@@ -50,6 +50,7 @@ class ConfigManager: ObservableObject {
     
     func removeProfile(_ profile: VPNProfile) {
         config.profiles.removeAll { $0.id == profile.id }
+        config.enabledProfileIds.removeAll { $0 == profile.id.uuidString }
         saveConfig()
     }
     

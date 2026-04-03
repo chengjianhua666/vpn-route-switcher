@@ -47,7 +47,9 @@ class VPNManager: ObservableObject {
             guard let self else { return }
             let services = self.fetchVPNServices()
             let connections = self.parseVPNConnections()
-            let connectedService = connections.values.first.map { info in
+            
+            let firstConn = connections.values.first
+            let connectedService = firstConn.map { info in
                 services.first { $0.name == info.serviceName } ?? VPNService(
                     id: info.interface,
                     name: info.serviceName,
@@ -62,8 +64,8 @@ class VPNManager: ObservableObject {
                 self.availableServices = services
                 self.allVPNConnections = connections
                 self.connectedVPNService = connectedService
-                self.vpnGateway = connections.values.first?.gateway
-                self.vpnInterface = connections.values.first?.interface
+                self.vpnGateway = firstConn?.gateway
+                self.vpnInterface = firstConn?.interface
             }
         }
     }
@@ -132,47 +134,41 @@ class VPNManager: ObservableObject {
     private func parseVPNConnections() -> [String: VPNConnectionInfo] {
         var connections: [String: VPNConnectionInfo] = [:]
         
-        do {
-            let output = try ShellExecutor.shared.run("scutil", arguments: ["--nwi"])
-            let lines = output.components(separatedBy: .newlines)
-            
-            var currentInterface: String?
-            var vpnServer: String?
-            
-            for line in lines {
-                let trimmed = line.trimmingCharacters(in: .whitespaces)
+        for service in availableServices {
+            do {
+                let statusOutput = try ShellExecutor.shared.run("scutil", arguments: ["--nc", "status", service.name])
                 
-                let ifaceRegex = try! NSRegularExpression(pattern: #"^(ppp\d+|utun\d+)\s*:"#)
-                if let match = ifaceRegex.firstMatch(in: trimmed, range: NSRange(trimmed.startIndex..., in: trimmed)) {
-                    let range = match.range(at: 1)
-                    if let r = Range(range, in: trimmed) {
-                        currentInterface = String(trimmed[r])
-                        vpnServer = nil
+                if statusOutput.hasPrefix("Connected") {
+                    let ifaceRegex = try NSRegularExpression(pattern: #"InterfaceName\s*:\s*(\w+)"#)
+                    let serverRegex = try NSRegularExpression(pattern: #"ServerAddress\s*:\s*([\d.]+)"#)
+                    
+                    var iface: String?
+                    var gateway: String?
+                    
+                    if let match = ifaceRegex.firstMatch(in: statusOutput, range: NSRange(statusOutput.startIndex..., in: statusOutput)) {
+                        if let range = Range(match.range(at: 1), in: statusOutput) {
+                            iface = String(statusOutput[range])
+                        }
+                    }
+                    
+                    if let match = serverRegex.firstMatch(in: statusOutput, range: NSRange(statusOutput.startIndex..., in: statusOutput)) {
+                        if let range = Range(match.range(at: 1), in: statusOutput) {
+                            gateway = String(statusOutput[range])
+                        }
+                    }
+                    
+                    if let i = iface, let g = gateway {
+                        connections[service.name] = VPNConnectionInfo(
+                            serviceName: service.name,
+                            gateway: g,
+                            interface: i
+                        )
                     }
                 }
-                
-                if line.contains("VPN server") {
-                    let parts = line.components(separatedBy: ":")
-                    if parts.count > 1 {
-                        vpnServer = parts[1].trimmingCharacters(in: .whitespaces)
-                    }
-                }
-                
-                if let iface = currentInterface, let server = vpnServer {
-                    let matchedService = availableServices.first {
-                        $0.device == iface || ($0.device.isEmpty && $0.hardwarePort.lowercased().contains("l2tp"))
-                    }
-                    let serviceName = matchedService?.name ?? "VPN (\(iface))"
-                    connections[serviceName] = VPNConnectionInfo(
-                        serviceName: serviceName,
-                        gateway: server,
-                        interface: iface
-                    )
-                    currentInterface = nil
-                    vpnServer = nil
-                }
+            } catch {
+                // 未连接，忽略
             }
-        } catch {}
+        }
         
         return connections
     }
@@ -189,7 +185,7 @@ class VPNManager: ObservableObject {
                 .map { String($0.dropFirst()).trimmingCharacters(in: .whitespaces) })
             
             let nameRegex = try! NSRegularExpression(pattern: #"^\(\d+\)\s+(.+)$"#)
-            let portRegex = try! NSRegularExpression(pattern: #"\(Hardware Port:\s*(.+?),\s*Device:\s*(.*?)\)$"#)
+            let portRegex = try! NSRegularExpression(pattern: #"\(Hardware Port:\s*([^,]+),\s*Device:\s*(.*)\)"#)
             
             let lines = orderOutput.components(separatedBy: .newlines)
             var currentName: String?
@@ -209,13 +205,17 @@ class VPNManager: ObservableObject {
                     let devRange = match.range(at: 2)
                     
                     guard let portNS = Range(portRange, in: trimmed),
-                          let devNS = Range(devRange, in: trimmed) else { continue }
+                          let devNS = Range(devRange, in: trimmed) else {
+                        currentName = nil
+                        continue
+                    }
                     
-                    let hardwarePort = String(trimmed[portNS])
-                    let device = String(trimmed[devNS])
+                    let hardwarePort = String(trimmed[portNS]).trimmingCharacters(in: .whitespaces)
+                    let device = String(trimmed[devNS]).trimmingCharacters(in: .whitespaces)
                     
                     let isVPN = hardwarePort.lowercased().contains("l2tp") ||
                                hardwarePort.lowercased().contains("ipsec") ||
+                               hardwarePort.lowercased().contains("ikev2") ||
                                hardwarePort.lowercased().contains("pptp") ||
                                hardwarePort.lowercased().contains("tailscale") ||
                                hardwarePort.lowercased().contains("wireguard") ||
@@ -237,7 +237,7 @@ class VPNManager: ObservableObject {
                 }
             }
         } catch {
-            AppLogger.shared.log("Failed to fetch VPN services: \(error)", level: .error)
+            AppLogger.shared.log("获取 VPN 服务失败: \(error)", level: .error)
         }
         
         return services

@@ -19,7 +19,7 @@ class RouteManager {
             throw NSError(domain: "RouteManager", code: 2, userInfo: [NSLocalizedDescriptionKey: "网关不能为空"])
         }
         
-        let ipPattern = #"^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$"#
+        let ipPattern = #"^((25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(25[0-5]|2[0-4]\d|[01]?\d\d?)$"#
         guard gateway.range(of: ipPattern, options: .regularExpression) != nil else {
             throw NSError(domain: "RouteManager", code: 3, userInfo: [NSLocalizedDescriptionKey: "无效的网关地址: \(gateway)"])
         }
@@ -111,6 +111,7 @@ class RouteManager {
             let output = try ShellExecutor.shared.run("netstat", arguments: ["-rn", "-f", "inet"])
             return parseNetstatOutput(output)
         } catch {
+            AppLogger.shared.log("获取路由表失败: \(error)", level: .error)
             return []
         }
     }
