@@ -16,70 +16,62 @@ for size in sizes {
     let image = NSImage(size: rect.size)
     image.lockFocus()
     
-    let cornerRadius = imageSize * 0.2
+    let cornerRadius = imageSize * 0.22
+    let bgPath = NSBezierPath(roundedRect: rect, xRadius: cornerRadius, yRadius: cornerRadius)
     
-    let bgRect = rect.insetBy(dx: 0, dy: 0)
-    let bgPath = NSBezierPath(roundedRect: bgRect, xRadius: cornerRadius, yRadius: cornerRadius)
-    
-    let bgGradient = NSGradient(colors: [
-        NSColor(red: 0.15, green: 0.45, blue: 0.85, alpha: 1.0),
-        NSColor(red: 0.1, green: 0.35, blue: 0.75, alpha: 1.0)
-    ])!
+    let bgColor = NSColor(red: 0.16, green: 0.67, blue: 0.93, alpha: 1.0)
     bgPath.addClip()
-    bgGradient.draw(in: bgRect, angle: 135)
+    bgColor.setFill()
+    bgPath.fill()
     
-    let padding = imageSize * 0.2
-    let iconRect = rect.insetBy(dx: padding, dy: padding)
-    let centerX = iconRect.midX
-    let centerY = iconRect.midY
+    let cx = imageSize / 2
+    let cy = imageSize / 2
+    let globeRadius = imageSize * 0.30
+    let lineWidth = max(imageSize * 0.022, 1.5)
     
-    let networkCircleRadius = imageSize * 0.22
-    let networkCircle = NSBezierPath(ovalIn: CGRect(
-        x: centerX - networkCircleRadius,
-        y: centerY - networkCircleRadius,
-        width: networkCircleRadius * 2,
-        height: networkCircleRadius * 2
+    NSColor(white: 1.0, alpha: 1.0).setStroke()
+    NSColor(white: 1.0, alpha: 0.0).setFill()
+    
+    let globePath = NSBezierPath(ovalIn: CGRect(
+        x: cx - globeRadius,
+        y: cy - globeRadius,
+        width: globeRadius * 2,
+        height: globeRadius * 2
     ))
-    NSColor(white: 1.0, alpha: 0.95).setFill()
-    networkCircle.fill()
+    globePath.lineWidth = lineWidth
+    globePath.stroke()
     
-    let innerCircleRadius = imageSize * 0.12
-    let innerCircle = NSBezierPath(ovalIn: CGRect(
-        x: centerX - innerCircleRadius,
-        y: centerY - innerCircleRadius,
-        width: innerCircleRadius * 2,
-        height: innerCircleRadius * 2
+    let innerH = globeRadius * 0.5
+    let vertEllipse = NSBezierPath(ovalIn: CGRect(
+        x: cx - innerH,
+        y: cy - globeRadius,
+        width: innerH * 2,
+        height: globeRadius * 2
     ))
-    NSColor(red: 0.15, green: 0.45, blue: 0.85, alpha: 1.0).setFill()
-    innerCircle.fill()
+    vertEllipse.lineWidth = lineWidth
+    vertEllipse.stroke()
     
-    let dotRadius = imageSize * 0.045
-    let dotDistance = imageSize * 0.16
-    let angles: [CGFloat] = [0, 2.094, 4.189]
+    let innerV = globeRadius * 0.5
+    let horiEllipse = NSBezierPath(ovalIn: CGRect(
+        x: cx - globeRadius,
+        y: cy - innerV,
+        width: globeRadius * 2,
+        height: innerV * 2
+    ))
+    horiEllipse.lineWidth = lineWidth
+    horiEllipse.stroke()
     
-    for angle in angles {
-        let dotX = centerX + cos(angle) * dotDistance
-        let dotY = centerY + sin(angle) * dotDistance
-        
-        let dotRect = CGRect(
-            x: dotX - dotRadius,
-            y: dotY - dotRadius,
-            width: dotRadius * 2,
-            height: dotRadius * 2
-        )
-        let dotPath = NSBezierPath(ovalIn: dotRect)
-        NSColor(white: 1.0, alpha: 0.9).setFill()
-        dotPath.fill()
-        
-        let lineWidth = imageSize * 0.025
-        let linePath = NSBezierPath()
-        linePath.move(to: CGPoint(x: centerX, y: centerY))
-        linePath.line(to: CGPoint(x: dotX, y: dotY))
-        NSColor(white: 1.0, alpha: 0.5).setStroke()
-        linePath.lineWidth = lineWidth
-        linePath.lineCapStyle = .round
-        linePath.stroke()
-    }
+    let equator = NSBezierPath()
+    equator.move(to: CGPoint(x: cx - globeRadius, y: cy))
+    equator.line(to: CGPoint(x: cx + globeRadius, y: cy))
+    equator.lineWidth = lineWidth
+    equator.stroke()
+    
+    let meridian = NSBezierPath()
+    meridian.move(to: CGPoint(x: cx, y: cy - globeRadius))
+    meridian.line(to: CGPoint(x: cx, y: cy + globeRadius))
+    meridian.lineWidth = lineWidth
+    meridian.stroke()
     
     image.unlockFocus()
     
