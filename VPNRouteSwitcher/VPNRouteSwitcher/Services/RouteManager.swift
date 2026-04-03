@@ -26,6 +26,7 @@ class RouteManager {
             args = ["add", "-net", network, gateway]
         }
         try executeRoute(args)
+        AppLogger.shared.log("已添加路由: \(network) 网关: \(gateway)\(interface.map { " 接口: \($0)" } ?? "")", level: .info)
     }
     
     func deleteRoute(network: String) throws {
@@ -33,6 +34,7 @@ class RouteManager {
             throw NSError(domain: "RouteManager", code: 1, userInfo: [NSLocalizedDescriptionKey: "Invalid CIDR notation: \(network)"])
         }
         try executeRoute(["delete", "-net", network])
+        AppLogger.shared.log("已删除路由: \(network)", level: .info)
     }
     
     func applyRoutes(_ entries: [RouteEntry], gateway: String, interface: String? = nil) -> [Result<RouteEntry, Error>] {
@@ -55,6 +57,7 @@ class RouteManager {
                     successfulRoutes.append(entry)
                     results.append(.success(entry))
                 } else {
+                    AppLogger.shared.log("应用路由失败 \(entry.cidr): \(error)", level: .error)
                     results.append(.failure(error))
                 }
             }
@@ -64,18 +67,23 @@ class RouteManager {
             self.appliedRoutes = successfulRoutes
             self.currentGateway = gateway
             self.currentInterface = interface
+            AppLogger.shared.log("已应用 \(successfulRoutes.count) 条路由，网关: \(gateway)", level: .info)
         }
         
         return results
     }
     
     func removeAppliedRoutes() {
+        let count = appliedRoutes.count
         for entry in appliedRoutes {
             try? deleteRoute(network: entry.cidr)
         }
         appliedRoutes.removeAll()
         currentGateway = nil
         currentInterface = nil
+        if count > 0 {
+            AppLogger.shared.log("已清除 \(count) 条已应用路由", level: .info)
+        }
     }
     
     var hasAppliedRoutes: Bool {
@@ -106,13 +114,28 @@ class RouteManager {
         var routes: [RouteStatus] = []
         let lines = output.components(separatedBy: .newlines)
         
+        var pastHeader = false
         for line in lines {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if trimmed.isEmpty {
+                continue
+            }
+            if !pastHeader {
+                if trimmed.hasPrefix("Destination") || trimmed.hasPrefix("Routing") || trimmed.hasPrefix("Internet") {
+                    pastHeader = true
+                }
+                continue
+            }
+            
             let parts = line.split(separator: " ").filter { !$0.isEmpty }
             guard parts.count >= 4 else { continue }
             
             let network = String(parts[0])
             let gateway = String(parts[1])
             let interface = parts.count > 3 ? String(parts[3]) : ""
+            
+            guard !network.isEmpty && !gateway.isEmpty else { continue }
+            guard network != "Destination" else { continue }
             
             routes.append(RouteStatus(
                 network: network,

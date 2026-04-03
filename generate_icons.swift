@@ -16,95 +16,69 @@ for size in sizes {
     let image = NSImage(size: rect.size)
     image.lockFocus()
     
-    let context = NSGraphicsContext.current!
+    let cornerRadius = imageSize * 0.2
+    
+    let bgRect = rect.insetBy(dx: 0, dy: 0)
+    let bgPath = NSBezierPath(roundedRect: bgRect, xRadius: cornerRadius, yRadius: cornerRadius)
     
     let bgGradient = NSGradient(colors: [
-        NSColor(red: 0.2, green: 0.5, blue: 0.9, alpha: 1.0),
-        NSColor(red: 0.1, green: 0.3, blue: 0.7, alpha: 1.0)
+        NSColor(red: 0.15, green: 0.45, blue: 0.85, alpha: 1.0),
+        NSColor(red: 0.1, green: 0.35, blue: 0.75, alpha: 1.0)
     ])!
-    bgGradient.draw(in: rect, angle: 135)
+    bgPath.addClip()
+    bgGradient.draw(in: bgRect, angle: 135)
     
-    let cornerRadius = imageSize * 0.18
-    let bgPath = NSBezierPath(roundedRect: rect.insetBy(dx: imageSize * 0.04, dy: imageSize * 0.04), xRadius: cornerRadius, yRadius: cornerRadius)
-    NSColor(white: 1.0, alpha: 0.15).setFill()
-    bgPath.fill()
+    let padding = imageSize * 0.2
+    let iconRect = rect.insetBy(dx: padding, dy: padding)
+    let centerX = iconRect.midX
+    let centerY = iconRect.midY
     
-    let iconSize = imageSize * 0.5
-    let iconRect = CGRect(
-        x: (imageSize - iconSize) / 2,
-        y: (imageSize - iconSize) / 2 + imageSize * 0.05,
-        width: iconSize,
-        height: iconSize
-    )
+    let networkCircleRadius = imageSize * 0.22
+    let networkCircle = NSBezierPath(ovalIn: CGRect(
+        x: centerX - networkCircleRadius,
+        y: centerY - networkCircleRadius,
+        width: networkCircleRadius * 2,
+        height: networkCircleRadius * 2
+    ))
+    NSColor(white: 1.0, alpha: 0.95).setFill()
+    networkCircle.fill()
     
-    let globePath = NSBezierPath(ovalIn: iconRect)
-    let globeGradient = NSGradient(colors: [
-        NSColor(white: 1.0, alpha: 0.95),
-        NSColor(white: 0.85, alpha: 0.9)
-    ])!
-    globeGradient.draw(in: iconRect, angle: 135)
-    globePath.fill()
+    let innerCircleRadius = imageSize * 0.12
+    let innerCircle = NSBezierPath(ovalIn: CGRect(
+        x: centerX - innerCircleRadius,
+        y: centerY - innerCircleRadius,
+        width: innerCircleRadius * 2,
+        height: innerCircleRadius * 2
+    ))
+    NSColor(red: 0.15, green: 0.45, blue: 0.85, alpha: 1.0).setFill()
+    innerCircle.fill()
     
-    NSColor(white: 1.0, alpha: 0.3).setStroke()
-    globePath.lineWidth = imageSize * 0.015
-    globePath.stroke()
+    let dotRadius = imageSize * 0.045
+    let dotDistance = imageSize * 0.16
+    let angles: [CGFloat] = [0, 2.094, 4.189]
     
-    let lineWidth = imageSize * 0.012
-    let lineAlpha: CGFloat = 0.4
-    
-    let equatorRect = CGRect(
-        x: iconRect.minX + iconRect.width * 0.1,
-        y: iconRect.midY - lineWidth / 2,
-        width: iconRect.width * 0.8,
-        height: lineWidth
-    )
-    NSColor(white: 0.2, alpha: lineAlpha).setFill()
-    NSBezierPath(rect: equatorRect).fill()
-    
-    let meridianPath = NSBezierPath()
-    meridianPath.move(to: CGPoint(x: iconRect.midX, y: iconRect.minY + iconRect.height * 0.1))
-    meridianPath.curve(
-        to: CGPoint(x: iconRect.midX, y: iconRect.maxY - iconRect.height * 0.1),
-        controlPoint1: CGPoint(x: iconRect.midX + iconRect.width * 0.25, y: iconRect.midY - iconRect.height * 0.15),
-        controlPoint2: CGPoint(x: iconRect.midX + iconRect.width * 0.25, y: iconRect.midY + iconRect.height * 0.15)
-    )
-    NSColor(white: 0.2, alpha: lineAlpha).setStroke()
-    meridianPath.lineWidth = lineWidth
-    meridianPath.stroke()
-    
-    let meridianPath2 = NSBezierPath()
-    meridianPath2.move(to: CGPoint(x: iconRect.midX, y: iconRect.minY + iconRect.height * 0.1))
-    meridianPath2.curve(
-        to: CGPoint(x: iconRect.midX, y: iconRect.maxY - iconRect.height * 0.1),
-        controlPoint1: CGPoint(x: iconRect.midX - iconRect.width * 0.25, y: iconRect.midY - iconRect.height * 0.15),
-        controlPoint2: CGPoint(x: iconRect.midX - iconRect.width * 0.25, y: iconRect.midY + iconRect.height * 0.15)
-    )
-    meridianPath2.lineWidth = lineWidth
-    meridianPath2.stroke()
-    
-    let arrowSize = iconRect.width * 0.25
-    let arrowY = iconRect.maxY - iconRect.height * 0.22
-    let arrowPath = NSBezierPath()
-    arrowPath.move(to: CGPoint(x: iconRect.midX, y: arrowY + arrowSize / 2))
-    arrowPath.line(to: CGPoint(x: iconRect.midX - arrowSize / 2, y: arrowY - arrowSize / 2))
-    arrowPath.line(to: CGPoint(x: iconRect.midX + arrowSize / 2, y: arrowY - arrowSize / 2))
-    arrowPath.close()
-    NSColor(red: 0.2, green: 0.5, blue: 0.9, alpha: 0.9).setFill()
-    arrowPath.fill()
-    
-    let routeDots: [(CGFloat, CGFloat)] = [
-        (0.2, 0.75), (0.35, 0.65), (0.5, 0.55), (0.65, 0.45), (0.8, 0.35)
-    ]
-    
-    for (dx, dy) in routeDots {
+    for angle in angles {
+        let dotX = centerX + cos(angle) * dotDistance
+        let dotY = centerY + sin(angle) * dotDistance
+        
         let dotRect = CGRect(
-            x: iconRect.minX + iconRect.width * dx - imageSize * 0.015,
-            y: iconRect.minY + iconRect.height * dy - imageSize * 0.015,
-            width: imageSize * 0.03,
-            height: imageSize * 0.03
+            x: dotX - dotRadius,
+            y: dotY - dotRadius,
+            width: dotRadius * 2,
+            height: dotRadius * 2
         )
-        NSColor(white: 1.0, alpha: 0.7).setFill()
-        NSBezierPath(ovalIn: dotRect).fill()
+        let dotPath = NSBezierPath(ovalIn: dotRect)
+        NSColor(white: 1.0, alpha: 0.9).setFill()
+        dotPath.fill()
+        
+        let lineWidth = imageSize * 0.025
+        let linePath = NSBezierPath()
+        linePath.move(to: CGPoint(x: centerX, y: centerY))
+        linePath.line(to: CGPoint(x: dotX, y: dotY))
+        NSColor(white: 1.0, alpha: 0.5).setStroke()
+        linePath.lineWidth = lineWidth
+        linePath.lineCapStyle = .round
+        linePath.stroke()
     }
     
     image.unlockFocus()
@@ -118,7 +92,7 @@ for size in sizes {
         try pngData.write(to: fileURL)
     }
     
-    var imageDict: [String: Any] = [
+    let imageDict: [String: Any] = [
         "size": "\(size)x\(size)",
         "idiom": "mac",
         "filename": fileName,

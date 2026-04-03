@@ -43,6 +43,15 @@ class AppLogger {
         }
     }
     
+    func getRecentLogs(count: Int = 100) -> [String] {
+        guard let content = try? String(contentsOf: logFileURL, encoding: .utf8) else {
+            return []
+        }
+        let lines = content.split(omittingEmptySubsequences: true) { $0.isNewline }
+            .map { String($0) }
+        return Array(lines.suffix(count))
+    }
+    
     func clearLog() {
         try? FileManager.default.removeItem(at: logFileURL)
     }

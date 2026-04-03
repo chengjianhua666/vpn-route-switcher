@@ -17,6 +17,7 @@ SWIFT_FILES=(
     "$SOURCES_DIR/Utils/AppPaths.swift"
     "$SOURCES_DIR/Utils/AppLogger.swift"
     "$SOURCES_DIR/Utils/ShellExecutor.swift"
+    "$SOURCES_DIR/Utils/GlassEffect.swift"
     "$SOURCES_DIR/Services/PrivilegedHelperManager.swift"
     "$SOURCES_DIR/Services/RouteManager.swift"
     "$SOURCES_DIR/Services/VPNManager.swift"

@@ -25,6 +25,7 @@ class PrivilegedHelperManager: ObservableObject {
         """
         try ShellExecutor.shared.runAppleScript(script)
         isInstalled = true
+        AppLogger.shared.log("已授权 (sudoers 配置已安装)", level: .info)
     }
     
     func uninstall() throws {
@@ -33,6 +34,7 @@ class PrivilegedHelperManager: ObservableObject {
         """
         try ShellExecutor.shared.runAppleScript(script)
         isInstalled = false
+        AppLogger.shared.log("已清除授权 (sudoers 配置已删除)", level: .info)
     }
     
     @discardableResult

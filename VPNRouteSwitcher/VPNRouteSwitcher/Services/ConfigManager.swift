@@ -78,7 +78,7 @@ class ConfigManager: ObservableObject {
             try data.write(to: url)
             return url
         } catch {
-            AppLogger.shared.log("Failed to export config: \(error)", level: .error)
+            AppLogger.shared.log("导出配置失败: \(error)", level: .error)
             return nil
         }
     }
@@ -92,7 +92,7 @@ class ConfigManager: ObservableObject {
             saveConfig()
             return true
         } catch {
-            AppLogger.shared.log("Failed to import config: \(error)", level: .error)
+            AppLogger.shared.log("导入配置失败: \(error)", level: .error)
             return false
         }
     }
@@ -104,7 +104,7 @@ class ConfigManager: ObservableObject {
             let data = try encoder.encode(config)
             try data.write(to: AppPaths.shared.configFileURL, options: .atomic)
         } catch {
-            AppLogger.shared.log("Failed to save config: \(error)", level: .error)
+            AppLogger.shared.log("保存配置失败: \(error)", level: .error)
         }
     }
 }

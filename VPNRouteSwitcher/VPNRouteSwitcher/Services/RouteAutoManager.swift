@@ -40,9 +40,11 @@ class RouteAutoManager: ObservableObject {
         if enabledIds.contains(idString) {
             enabledIds.removeAll { $0 == idString }
             removeRoutesForProfile(profile)
+            AppLogger.shared.log("配置已禁用: \(profile.name)", level: .info)
         } else {
             enabledIds.append(idString)
             tryApplyRoutesForProfile(profile)
+            AppLogger.shared.log("配置已启用: \(profile.name)", level: .info)
         }
         
         ConfigManager.shared.config.enabledProfileIds = enabledIds
@@ -65,9 +67,12 @@ class RouteAutoManager: ObservableObject {
             
             if nowConnected != self.lastVPNConnected {
                 if nowConnected {
+                    AppLogger.shared.log("VPN 已连接，正在重新应用路由", level: .info)
                     self.reapplyAllEnabledRoutes()
                 } else {
+                    AppLogger.shared.log("VPN 已断开", level: .info)
                     if ConfigManager.shared.config.globalSettings.removeRoutesOnDisconnect {
+                        AppLogger.shared.log("断开连接时自动清除路由", level: .info)
                         self.removeAllRoutes()
                     }
                 }
@@ -78,6 +83,7 @@ class RouteAutoManager: ObservableObject {
             
             if connections != self.lastVPNConnections {
                 self.lastVPNConnections = connections
+                AppLogger.shared.log("VPN 连接状态变化，重新应用路由", level: .info)
                 self.reapplyAllEnabledRoutes()
             }
         }
@@ -112,7 +118,7 @@ class RouteAutoManager: ObservableObject {
                 try RouteManager.shared.addRoute(network: route.cidr, gateway: conn.gateway, interface: conn.interface)
                 appliedRoutes.append(route)
             } catch {
-                AppLogger.shared.log("Failed to add route \(route.cidr) for profile \(profile.name): \(error)", level: .error)
+                AppLogger.shared.log("添加路由失败 \(route.cidr) (配置: \(profile.name)): \(error)", level: .error)
             }
         }
         
